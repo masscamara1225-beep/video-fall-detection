@@ -1,0 +1,17 @@
+# Données et modèles : trop lourds pour GitHub
+data/*
+!data/splits.csv
+!data/windows.csv
+!data/urfall_split.csv
+models/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Mac
+.DS_Store
+
+# VS Code
+.vscode/
