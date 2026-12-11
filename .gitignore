@@ -3,6 +3,7 @@ data/*
 !data/splits.csv
 !data/windows.csv
 !data/urfall_split.csv
+!data/catalogue_gmdcsa24.csv
 models/
 
 # Python
