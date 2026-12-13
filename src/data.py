@@ -74,6 +74,7 @@ class FenetresVideo(Dataset):
     def __init__(self, fenetres, dossier_videos):
         self.fenetres = fenetres.reset_index(drop=True)
         self.dossier_videos = dossier_videos
+        self.augmentation = augmentation
 
     def __len__(self):
         return len(self.fenetres)
@@ -82,9 +83,23 @@ class FenetresVideo(Dataset):
         ligne = self.fenetres.iloc[i]
         chemin = chemin_du_clip(ligne["clip_id"], self.dossier_videos)
         images = lire_fenetre(chemin, ligne["debut"], ligne["fin"])
+        if self.augmentation:
+            images = augmenter(images)
 
         # Passage en tenseur, avec des valeurs entre 0 et 1
         tenseur = torch.from_numpy(images).float() / 255
         # Les couleurs sont placées avant la hauteur et la largeur, comme PyTorch l'attend
         tenseur = tenseur.permute(0, 3, 1, 2)
         return tenseur, int(ligne["etiquette"])
+
+    # 7. Augmentations, utilisées seulement pendant l'entraînement
+def augmenter(images):
+    """Modifie légèrement une fenêtre : retournement gauche-droite et luminosité."""
+    # Retournement gauche-droite, une fois sur deux, identique pour les 16 images
+    if np.random.rand() < 0.5:
+        images = images[:, :, ::-1, :]
+
+    # Luminosité multipliée par un facteur tiré entre 0,8 et 1,2
+    facteur = np.random.uniform(0.8, 1.2)
+    images = np.clip(images.astype(np.float32) * facteur, 0, 255).astype(np.uint8)
+    return images
