@@ -9,6 +9,8 @@ dans une vidéo et la mettent au format attendu par les modèles :
 # 1. Bibliothèques
 import cv2
 import numpy as np
+import torch
+from torch.utils.data import Dataset
 
 # 2. Paramètres
 NB_IMAGES = 16   # nombre d'images gardées par fenêtre
@@ -57,3 +59,32 @@ def lire_fenetre(chemin, debut, fin, nb_images=NB_IMAGES):
 
     video.release()
     return np.stack(images)
+
+# 5. Chemin d'un clip à partir de son identifiant
+def chemin_du_clip(clip_id, dossier_videos):
+    """Transforme S1_Fall_01 en dossier/Subject 1/Fall/01.mp4."""
+    sujet, classe, numero = clip_id.split("_")
+    return f"{dossier_videos}/Subject {sujet[1:]}/{classe}/{numero}.mp4"
+
+
+# 6. Jeu de fenêtres pour PyTorch
+class FenetresVideo(Dataset):
+    """Donne, pour chaque fenêtre, ses 16 images et son étiquette."""
+
+    def __init__(self, fenetres, dossier_videos):
+        self.fenetres = fenetres.reset_index(drop=True)
+        self.dossier_videos = dossier_videos
+
+    def __len__(self):
+        return len(self.fenetres)
+
+    def __getitem__(self, i):
+        ligne = self.fenetres.iloc[i]
+        chemin = chemin_du_clip(ligne["clip_id"], self.dossier_videos)
+        images = lire_fenetre(chemin, ligne["debut"], ligne["fin"])
+
+        # Passage en tenseur, avec des valeurs entre 0 et 1
+        tenseur = torch.from_numpy(images).float() / 255
+        # Les couleurs sont placées avant la hauteur et la largeur, comme PyTorch l'attend
+        tenseur = tenseur.permute(0, 3, 1, 2)
+        return tenseur, int(ligne["etiquette"])
