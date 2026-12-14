@@ -71,7 +71,7 @@ def chemin_du_clip(clip_id, dossier_videos):
 class FenetresVideo(Dataset):
     """Donne, pour chaque fenêtre, ses 16 images et son étiquette."""
 
-    def __init__(self, fenetres, dossier_videos):
+    def __init__(self, fenetres, dossier_videos, augmentation=False):
         self.fenetres = fenetres.reset_index(drop=True)
         self.dossier_videos = dossier_videos
         self.augmentation = augmentation
