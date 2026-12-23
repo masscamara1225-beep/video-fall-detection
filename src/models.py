@@ -9,6 +9,7 @@ Chacun reçoit un lot de fenêtres de 16 images et renvoie un score de chute par
 import torch
 import torch.nn as nn
 from torchvision import models
+from transformers import VideoMAEForVideoClassification
 
 
 # 2. Modèle M1 : CNN + LSTM
@@ -47,4 +48,19 @@ class CnnLstm(nn.Module):
         # Le LSTM lit la suite ; on garde ce qu'il a retenu après la dernière image
         suite, (memoire, cellule) = self.lstm(resumes)
         score = self.sortie(memoire[-1])
+        return score.squeeze(1)
+    
+# 3. Modèle M2 : VideoMAE
+class VideoMae(nn.Module):
+    def __init__(self, nom="MCG-NJU/videomae-base-finetuned-kinetics"):
+        super().__init__()
+        self.transformer = VideoMAEForVideoClassification.from_pretrained(
+            nom, num_labels=1, ignore_mismatched_sizes=True
+        )
+        self.register_buffer("moyenne", torch.tensor([0.485, 0.456, 0.406]).view(1, 1, 3, 1, 1))
+        self.register_buffer("ecart", torch.tensor([0.229, 0.224, 0.225]).view(1, 1, 3, 1, 1))
+
+    def forward(self, videos):
+        videos = (videos - self.moyenne) / self.ecart
+        score = self.transformer(pixel_values=videos).logits
         return score.squeeze(1)
