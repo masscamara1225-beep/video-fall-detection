@@ -106,3 +106,24 @@ def fausses_alertes_par_minute(predictions, clips, seuil=0.5):
                 nb_alertes += 1
         duree_totale += fenetres["duree"].iloc[0]
     return nb_alertes / (duree_totale / 60)
+
+# 8. Tableau des scores de tous les entraînements d'un modèle
+def tableau_des_scores(predictions, clips):
+    """Une ligne par entraînement (un pli, une graine)."""
+    lignes = []
+    for (pli, graine), un in predictions.groupby(["pli", "graine"]):
+        fenetres = scores_fenetres(un)
+        par_clip = scores_clips(un)
+        lignes.append({
+            "pli": pli,
+            "graine": graine,
+            "sensibilite": fenetres["sensibilite"],
+            "specificite": fenetres["specificite"],
+            "f1": fenetres["f1"],
+            "auc": fenetres["auc"],
+            "chutes_detectees": par_clip["chutes_detectees"] / par_clip["nb_chutes"],
+            "normales_reconnues": par_clip["normales_reconnues"] / par_clip["nb_normales"],
+            "delai_median": delais_detection(un, clips)["delai"].median(),
+            "fausses_alertes_min": fausses_alertes_par_minute(un, clips),
+        })
+    return pd.DataFrame(lignes)
